@@ -36,6 +36,9 @@ export default function TarefasScreen() {
 
   const [erro, setErro] = useState("");
 
+  // Filtro selecionado: "todas" | "concluidas" | "pendentes"
+  const [filtro, setFiltro] = useState("todas");
+
   // =================================
   // CONSULTAR TAREFAS
   // =================================
@@ -62,6 +65,30 @@ export default function TarefasScreen() {
   }, []);
 
   // =================================
+  // DASHBOARD (indicadores)
+  // =================================
+
+  const totalTarefas = tarefas.length;
+  const tarefasConcluidas = tarefas.filter((tarefa) => tarefa.completed).length;
+  const tarefasPendentes = tarefas.filter((tarefa) => !tarefa.completed).length;
+
+  // =================================
+  // FILTRAGEM DA LISTA
+  // =================================
+
+  const tarefasFiltradas = tarefas.filter((tarefa) => {
+    if (filtro === "concluidas") return tarefa.completed;
+    if (filtro === "pendentes") return !tarefa.completed;
+    return true;
+  });
+
+  function mensagemListaVazia() {
+    if (filtro === "concluidas") return "Nenhuma tarefa concluída.";
+    if (filtro === "pendentes") return "Nenhuma tarefa pendente.";
+    return "Nenhuma tarefa cadastrada.";
+  }
+
+  // =================================
   // CADASTRAR TAREFA
   // =================================
 
@@ -80,18 +107,19 @@ export default function TarefasScreen() {
         userId: 1,
       });
 
-      // A API de demonstração não persiste
-      // os registros no servidor.
-      // Atualizamos a lista localmente.
+      // A API de demonstração não persiste os registros no servidor.
+      // Atualizamos a lista localmente e garantimos um id unico local
+      // para que o total aumente corretamente ao cadastrar várias tarefas.
+      const idExiste = tarefas.some((item) => item.id === novaTarefa.id);
+      const tarefaParaLista = idExiste
+        ? { ...novaTarefa, id: Date.now() }
+        : novaTarefa;
 
-      setTarefas((lista) => [
-        ...lista.filter((item) => item.id !== novaTarefa.id),
-        novaTarefa,
-      ]);
+      setTarefas((lista) => [...lista, tarefaParaLista]);
 
       setTitulo("");
 
-      Alert.alert("Sucesso", "Tarefa enviada para a API!");
+      Alert.alert("Sucesso", "Tarefa cadastrada!");
     } catch (error) {
       console.error(error);
 
@@ -123,7 +151,7 @@ export default function TarefasScreen() {
 
       setTarefas((lista) =>
         lista.map((tarefa) =>
-          tarefa.id === item.id ? tarefaAtualizada : tarefa,
+          tarefa.id === item.id ? { ...tarefa, ...tarefaAtualizada } : tarefa,
         ),
       );
 
@@ -332,6 +360,95 @@ export default function TarefasScreen() {
         Gerenciador de Tarefas
       </Text>
 
+      {/* DASHBOARD DE PRODUTIVIDADE */}
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "space-between",
+          marginBottom: 15,
+        }}
+      >
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: "#FFFFFF",
+            padding: 12,
+            borderRadius: 10,
+            marginRight: 8,
+            alignItems: "center",
+            borderTopWidth: 4,
+            borderTopColor: "#2563EB",
+          }}
+        >
+          <Text style={{ fontSize: 22, fontWeight: "bold", color: "#2563EB" }}>
+            {totalTarefas}
+          </Text>
+          <Text
+            style={{
+              fontSize: 12,
+              color: "#475569",
+              marginTop: 4,
+              textAlign: "center",
+            }}
+          >
+            Total
+          </Text>
+        </View>
+
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: "#FFFFFF",
+            padding: 12,
+            borderRadius: 10,
+            marginRight: 8,
+            alignItems: "center",
+            borderTopWidth: 4,
+            borderTopColor: "#16A34A",
+          }}
+        >
+          <Text style={{ fontSize: 22, fontWeight: "bold", color: "#16A34A" }}>
+            {tarefasConcluidas}
+          </Text>
+          <Text
+            style={{
+              fontSize: 12,
+              color: "#475569",
+              marginTop: 4,
+              textAlign: "center",
+            }}
+          >
+            Concluídas
+          </Text>
+        </View>
+
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: "#FFFFFF",
+            padding: 12,
+            borderRadius: 10,
+            alignItems: "center",
+            borderTopWidth: 4,
+            borderTopColor: "#D97706",
+          }}
+        >
+          <Text style={{ fontSize: 22, fontWeight: "bold", color: "#D97706" }}>
+            {tarefasPendentes}
+          </Text>
+          <Text
+            style={{
+              fontSize: 12,
+              color: "#475569",
+              marginTop: 4,
+              textAlign: "center",
+            }}
+          >
+            Pendentes
+          </Text>
+        </View>
+      </View>
+
       <TextInput
         value={titulo}
         onChangeText={setTitulo}
@@ -354,7 +471,7 @@ export default function TarefasScreen() {
           padding: 14,
           borderRadius: 10,
           alignItems: "center",
-          marginBottom: 20,
+          marginBottom: 15,
         }}
       >
         <Text
@@ -367,14 +484,93 @@ export default function TarefasScreen() {
         </Text>
       </Pressable>
 
+      {/* BOTOES DE FILTRO */}
+      <View
+        style={{
+          flexDirection: "row",
+          marginBottom: 15,
+          gap: 8,
+        }}
+      >
+        <Pressable
+          onPress={() => setFiltro("todas")}
+          style={{
+            flex: 1,
+            paddingVertical: 10,
+            borderRadius: 8,
+            alignItems: "center",
+            backgroundColor: filtro === "todas" ? "#2563EB" : "#E2E8F0",
+            borderWidth: filtro === "todas" ? 2 : 1,
+            borderColor: filtro === "todas" ? "#1D4ED8" : "#CBD5E1",
+          }}
+        >
+          <Text
+            style={{
+              fontWeight: "bold",
+              fontSize: 12,
+              color: filtro === "todas" ? "#FFFFFF" : "#475569",
+            }}
+          >
+            TODAS
+          </Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => setFiltro("concluidas")}
+          style={{
+            flex: 1,
+            paddingVertical: 10,
+            borderRadius: 8,
+            alignItems: "center",
+            backgroundColor: filtro === "concluidas" ? "#16A34A" : "#E2E8F0",
+            borderWidth: filtro === "concluidas" ? 2 : 1,
+            borderColor: filtro === "concluidas" ? "#15803D" : "#CBD5E1",
+          }}
+        >
+          <Text
+            style={{
+              fontWeight: "bold",
+              fontSize: 12,
+              color: filtro === "concluidas" ? "#FFFFFF" : "#475569",
+            }}
+          >
+            CONCLUÍDAS
+          </Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => setFiltro("pendentes")}
+          style={{
+            flex: 1,
+            paddingVertical: 10,
+            borderRadius: 8,
+            alignItems: "center",
+            backgroundColor: filtro === "pendentes" ? "#D97706" : "#E2E8F0",
+            borderWidth: filtro === "pendentes" ? 2 : 1,
+            borderColor: filtro === "pendentes" ? "#B45309" : "#CBD5E1",
+          }}
+        >
+          <Text
+            style={{
+              fontWeight: "bold",
+              fontSize: 12,
+              color: filtro === "pendentes" ? "#FFFFFF" : "#475569",
+            }}
+          >
+            PENDENTES
+          </Text>
+        </Pressable>
+      </View>
+
       <Text
         style={{
           fontSize: 18,
           fontWeight: "bold",
           marginBottom: 12,
+          color: "#1E293B",
         }}
       >
-        Minhas tarefas ({tarefas.length})
+        Minhas tarefas ({tarefasFiltradas.length})
       </Text>
 
       {carregando ? (
@@ -383,7 +579,7 @@ export default function TarefasScreen() {
         <Text style={{ color: "red" }}>{erro}</Text>
       ) : (
         <FlatList
-          data={tarefas}
+          data={tarefasFiltradas}
           keyExtractor={(item) => String(item.id)}
           renderItem={renderizarTarefa}
           refreshControl={
@@ -395,7 +591,11 @@ export default function TarefasScreen() {
               }}
             />
           }
-          ListEmptyComponent={<Text>Não existem tarefas cadastradas.</Text>}
+          ListEmptyComponent={
+            <Text style={{ color: "#64748B", textAlign: "center", marginTop: 20 }}>
+              {mensagemListaVazia()}
+            </Text>
+          }
         />
       )}
     </View>
